@@ -1,47 +1,53 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { motion } from 'motion/react'
+import { login } from '../api'
 
 function Login() {
   const [formData, setFormData] = useState({ email: '', password: '' })
-  const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const navigate = useNavigate()
 
   function handleChange(e) {
     setFormData({ ...formData, [e.target.name]: e.target.value })
     setError('')
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     if (!formData.email || !formData.password) {
       setError('Please fill in all fields')
       return
     }
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters')
-      return
+    setLoading(true)
+    try {
+      const data = await login(formData)
+      localStorage.setItem('token', data.token)
+      navigate('/')
+    } catch (err) {
+      setError(err.message || 'Invalid email or password')
+    } finally {
+      setLoading(false)
     }
-    setSubmitted(true)
-  }
-
-  if (submitted) {
-    return (
-      <main>
-        <div className="details-container">
-          <h2>Access Granted</h2>
-          <p>Welcome back, {formData.email}</p>
-          <Link to="/" className="back-link">Go to Dashboard</Link>
-        </div>
-      </main>
-    )
   }
 
   return (
     <main>
-      <div className="details-container">
-        <h2>Player Login</h2>
+      <motion.div
+        className="details-container"
+        style={{ maxWidth: '420px', margin: '60px auto' }}
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <p style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', letterSpacing: '0.2em', color: 'var(--gold)', textTransform: 'uppercase', marginBottom: '8px' }}>
+          Welcome back
+        </p>
+        <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: '28px', marginBottom: '8px' }}>Sign In</h2>
+        <div className="divider"></div>
 
-        {error && <p className="error-msg">{error}</p>}
+        {error && <div className="error-msg">{error}</div>}
 
         <div className="form-group">
           <label>Email</label>
@@ -50,7 +56,7 @@ function Login() {
             name="email"
             value={formData.email}
             onChange={handleChange}
-            placeholder="Enter your email"
+            placeholder="your@email.com"
           />
         </div>
 
@@ -65,12 +71,19 @@ function Login() {
           />
         </div>
 
-        <button onClick={handleSubmit}>Login</button>
+        <button
+          onClick={handleSubmit}
+          className="btn-primary"
+          style={{ width: '100%', padding: '12px', fontSize: '14px' }}
+          disabled={loading}
+        >
+          {loading ? 'Signing in...' : 'Sign In'}
+        </button>
 
-        <p className="form-footer">
+        <p className="form-footer" style={{ marginTop: '16px', textAlign: 'center' }}>
           Don't have an account? <Link to="/register" className="form-link">Register here</Link>
         </p>
-      </div>
+      </motion.div>
     </main>
   )
 }
